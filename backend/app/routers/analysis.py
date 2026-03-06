@@ -30,6 +30,7 @@ class PIIDetectionResponse(BaseModel):
     start: int
     end: int
     text: str
+    masked_text: str
     confidence: float
     detection_method: str
 
@@ -167,18 +168,25 @@ async def analyze_text(
     # Sanitize text
     sanitized_text = apply_sanitization(request.text, detections, request.mode)
     
-    # Convert detections to response format
-    detection_responses = [
-        PIIDetectionResponse(
-            entity_type=d.entity_type,
-            start=d.start,
-            end=d.end,
-            text=d.text,
-            confidence=d.confidence,
-            detection_method=d.detection_method
+    # Create sanitizer for generating masked values per detection
+    from app.services.sanitizers.text_sanitizer import TextSanitizer
+    mask_sanitizer = TextSanitizer(mode="mask")
+    
+    # Convert detections to response format with masked values
+    detection_responses = []
+    for d in detections:
+        masked_value = mask_sanitizer.apply_anonymization(d.text, d)
+        detection_responses.append(
+            PIIDetectionResponse(
+                entity_type=d.entity_type,
+                start=d.start,
+                end=d.end,
+                text=d.text,
+                masked_text=masked_value,
+                confidence=d.confidence,
+                detection_method=d.detection_method
+            )
         )
-        for d in detections
-    ]
     
     return TextAnalysisResponse(
         original_text=request.text,
@@ -396,17 +404,13 @@ async def analyze_image(
             raise HTTPException(status_code=500, detail=result.get("error", "Image analysis failed"))
         
         # Log audit
-        audit = AuditService(db)
-        audit.log_event(
-            user_id=current_user.id,
-            action="IMAGE_ANALYSIS",
-            resource_type="image",
-            resource_id=file.filename,
-            details={
-                "filename": file.filename,
-                "entities_detected": result["total_entities"],
-                "entity_types": list(result["entity_counts"].keys())
-            }
+        AuditService.log_event(
+            db=db,
+            event_type="IMAGE_ANALYSIS",
+            user=current_user,
+            entity_counts=result["entity_counts"],
+            total_entities=result["total_entities"],
+            success=True
         )
         
         return result
@@ -450,16 +454,13 @@ async def get_annotated_image(
         annotated_bytes = generate_annotated_image(image_bytes, result["detections"])
         
         # Log audit
-        audit = AuditService(db)
-        audit.log_event(
-            user_id=current_user.id,
-            action="IMAGE_ANNOTATION",
-            resource_type="image",
-            resource_id=file.filename,
-            details={
-                "filename": file.filename,
-                "entities_detected": result["total_entities"]
-            }
+        AuditService.log_event(
+            db=db,
+            event_type="IMAGE_ANNOTATION",
+            user=current_user,
+            entity_counts=result["entity_counts"],
+            total_entities=result["total_entities"],
+            success=True
         )
         
         # Return as streaming response
@@ -484,3 +485,85 @@ async def get_supported_image_formats(
         "formats": list(image_detector.supported_formats),
         "ocr_available": image_detector.is_supported_format("test.png")  # Check if OCR is available
     }
+
+
+@router.post("/generate-image")
+async def generate_sanitized_image(
+    request: TextAnalysisRequest,
+    current_user: User = Depends(get_current_active_user)
+):
+    """
+    Generate an image from sanitized/redacted text.
+    Creates a visual document showing the masked PII data.
+    """
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        import io
+        
+        # Detect and sanitize
+        detections, entity_counts = detect_pii(request.text)
+        sanitized_text = apply_sanitization(request.text, detections, request.mode)
+        
+        # Create image with white background
+        lines = sanitized_text.split('\n')
+        line_height = 35
+        padding = 40
+        header_height = 60
+        footer_height = 20
+        
+        img_width = 700
+        img_height = header_height + (len(lines) * line_height) + footer_height + (padding * 2)
+        
+        # Create image
+        img = Image.new('RGB', (img_width, img_height), color='white')
+        draw = ImageDraw.Draw(img)
+        
+        # Try to load a font, fallback to default
+        try:
+            font = ImageFont.truetype("arial.ttf", 20)
+            header_font = ImageFont.truetype("arial.ttf", 24)
+        except:
+            font = ImageFont.load_default()
+            header_font = font
+        
+        # Draw border
+        border_width = 2
+        draw.rectangle([10, 10, img_width-10, img_height-10], outline='#333333', width=border_width)
+        
+        # Draw header
+        header_text = "Sanitized Document"
+        draw.text((img_width//2, header_height//2 + 10), header_text, fill='#333333', font=header_font, anchor="mm")
+        draw.line([(20, header_height), (img_width-20, header_height)], fill='#333333', width=1)
+        
+        # Draw content
+        y_pos = header_height + padding
+        for line in lines:
+            if ':' in line:
+                parts = line.split(':', 1)
+                label = parts[0].strip() + ':'
+                value = parts[1].strip() if len(parts) > 1 else ''
+                
+                # Draw label in bold/darker
+                draw.text((padding, y_pos), label, fill='#555555', font=font)
+                
+                # Draw value - mask sensitive data with black box if needed
+                if '[REDACTED]' in value or '█' in value or '***' in value:
+                    # Draw value with highlighting for masked parts
+                    x_offset = padding + 150
+                    draw.text((x_offset, y_pos), value, fill='#000000', font=font)
+                else:
+                    draw.text((padding + 150, y_pos), value, fill='#000000', font=font)
+            else:
+                draw.text((padding, y_pos), line, fill='#000000', font=font)
+            
+            y_pos += line_height
+        
+        # Save to bytes
+        img_bytes = io.BytesIO()
+        img.save(img_bytes, format='PNG')
+        img_bytes.seek(0)
+        
+        return StreamingResponse(img_bytes, media_type="image/png")
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Image generation error: {str(e)}")

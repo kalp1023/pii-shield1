@@ -368,3 +368,224 @@ def preview_file(
         return {"content": text[:10000], "truncated": len(text) > 10000}  # Limit preview size
     except:
         return {"content": "[Binary file - preview not available]", "truncated": False}
+
+
+# ==================== Public Downloadable Files ====================
+
+from typing import Dict
+from datetime import datetime
+
+# Public files metadata (for demo purposes - in production, use database)
+PUBLIC_FILES: Dict[str, dict] = {
+    "sample_pii_document.pdf": {
+        "id": "sample_pii_document",
+        "filename": "Sample_PII_Document.pdf",
+        "description": "Sample document with various PII types for testing",
+        "size": "245 KB",
+        "type": "PDF",
+        "icon": "📄",
+        "content_type": "application/pdf"
+    },
+    "pii_detection_report.xlsx": {
+        "id": "pii_detection_report",
+        "filename": "PII_Detection_Report.xlsx",
+        "description": "Excel report template with PII analysis",
+        "size": "128 KB",
+        "type": "Excel",
+        "icon": "📊",
+        "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    },
+    "sanitization_guide.docx": {
+        "id": "sanitization_guide",
+        "filename": "Sanitization_Guide.docx",
+        "description": "Complete guide to PII sanitization methods",
+        "size": "892 KB",
+        "type": "Word",
+        "icon": "📝",
+        "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    },
+    "compliance_checklist.pdf": {
+        "id": "compliance_checklist",
+        "filename": "Compliance_Checklist.pdf",
+        "description": "GDPR and privacy compliance checklist",
+        "size": "156 KB",
+        "type": "PDF",
+        "icon": "📋",
+        "content_type": "application/pdf"
+    },
+    "security_policy_template.docx": {
+        "id": "security_policy_template",
+        "filename": "Security_Policy_Template.docx",
+        "description": "Data security policy template for organizations",
+        "size": "534 KB",
+        "type": "Word",
+        "icon": "🔒",
+        "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    },
+    "audit_log_template.csv": {
+        "id": "audit_log_template",
+        "filename": "Audit_Log_Template.csv",
+        "description": "CSV template for audit logging",
+        "size": "12 KB",
+        "type": "CSV",
+        "icon": "📈",
+        "content_type": "text/csv"
+    }
+}
+
+# Download history store (in production, use database)
+download_history = {}
+
+class DownloadHistoryEntry(BaseModel):
+    file_id: str
+    filename: str
+    downloaded_at: str
+    user_id: int
+
+@router.get("/public/list")
+def list_public_files():
+    """List all publicly available downloadable files."""
+    return {
+        "files": [
+            {
+                "id": file_id,
+                "filename": info["filename"],
+                "description": info["description"],
+                "size": info["size"],
+                "type": info["type"],
+                "icon": info["icon"]
+            }
+            for file_id, info in PUBLIC_FILES.items()
+        ]
+    }
+
+@router.get("/public/{file_id}/preview")
+def preview_public_file(file_id: str):
+    """Get preview of a public file."""
+    if file_id not in PUBLIC_FILES:
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    file_info = PUBLIC_FILES[file_id]
+    
+    # Generate sample preview content based on file type
+    if file_id == "sample_pii_document":
+        preview_content = """SAMPLE PII DOCUMENT PREVIEW
+
+This document contains sample PII data for testing:
+- Name: John Doe
+- Email: john.doe@example.com
+- Phone: +91 98765 43210
+- Address: 123 Main Street, Mumbai, India
+- Aadhaar: 1234 5678 9012
+
+[Preview truncated - download for full content]"""
+    elif file_id == "sanitization_guide":
+        preview_content = """SANITIZATION GUIDE PREVIEW
+
+Chapter 1: Introduction to PII Sanitization
+- Understanding PII types
+- Legal requirements (GDPR, CCPA)
+- Sanitization methods overview
+
+Chapter 2: Masking Techniques
+- Partial masking
+- Full redaction
+- Tokenization
+
+[Preview truncated - download for full content]"""
+    else:
+        preview_content = f"Preview for {file_info['filename']}\n\n[Download to view full content]"
+    
+    return {
+        "filename": file_info["filename"],
+        "description": file_info["description"],
+        "preview": preview_content,
+        "size": file_info["size"]
+    }
+
+@router.get("/public/{file_id}/download")
+def download_public_file(
+    file_id: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Download a public file and track download history."""
+    if file_id not in PUBLIC_FILES:
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    file_info = PUBLIC_FILES[file_id]
+    
+    # Generate file content based on type
+    if file_info["type"] == "CSV":
+        content = f"timestamp,user_id,action,file_name\n{datetime.now().isoformat()},{current_user.id},download,{file_info['filename']}"
+        file_bytes = content.encode('utf-8')
+    elif file_info["type"] == "PDF":
+        # Create a simple PDF-like content (in production, use actual files)
+        content = f"%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n\n% Content for {file_info['filename']}\n% This is a sample PDF file\n"
+        file_bytes = content.encode('utf-8')
+    else:
+        # Create document content
+        content = f"This is the content of {file_info['filename']}\n\nGenerated by PII Shield on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n{file_info['description']}"
+        file_bytes = content.encode('utf-8')
+    
+    # Track download history
+    user_id = current_user.id
+    if user_id not in download_history:
+        download_history[user_id] = []
+    
+    download_history[user_id].append({
+        "file_id": file_id,
+        "filename": file_info["filename"],
+        "downloaded_at": datetime.now().isoformat(),
+        "user_id": user_id,
+        "ip_address": get_client_ip(request)
+    })
+    
+    # Log to audit service
+    client_ip = get_client_ip(request)
+    user_agent = request.headers.get("User-Agent")
+    AuditService.log_file_action(
+        db, current_user, None,
+        action="DOWNLOAD_PUBLIC_FILE",
+        details=f"Downloaded public file: {file_info['filename']}",
+        ip_address=client_ip, user_agent=user_agent
+    )
+    
+    return StreamingResponse(
+        io.BytesIO(file_bytes),
+        media_type=file_info["content_type"],
+        headers={
+            "Content-Disposition": f"attachment; filename={file_info['filename']}"
+        }
+    )
+
+@router.get("/downloads/history")
+def get_download_history(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Get download history for current user."""
+    user_id = current_user.id
+    history = download_history.get(user_id, [])
+    
+    return {
+        "user_id": user_id,
+        "total_downloads": len(history),
+        "downloads": sorted(history, key=lambda x: x["downloaded_at"], reverse=True)
+    }
+
+@router.get("/admin/downloads/all")
+def get_all_download_history(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    """Get download history for all users (admin only)."""
+    all_history = []
+    for user_id, downloads in download_history.items():
+        all_history.extend(downloads)
+    
+    return {
+        "total_downloads": len(all_history),
+        "downloads": sorted(all_history, key=lambda x: x["downloaded_at"], reverse=True)
+    }

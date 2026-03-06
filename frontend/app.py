@@ -603,6 +603,37 @@ st.markdown("""
         text-align: center;
     }
     
+    /* Security card */
+    .security-card {
+        background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+        border: 1px solid rgba(6, 182, 212, 0.2);
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+    
+    /* Download card */
+    .download-card {
+        background: linear-gradient(135deg, rgba(51, 65, 85, 0.6) 0%, rgba(30, 41, 59, 0.8) 100%);
+        border: 1px solid rgba(148, 163, 184, 0.15);
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+        margin-bottom: 16px;
+    }
+    
+    .download-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(6, 182, 212, 0.3);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+    
+    .download-card.locked {
+        opacity: 0.5;
+        filter: grayscale(0.5);
+    }
+    
     .feature-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -644,7 +675,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # API base URL
-API_URL = "http://localhost:8004"
+API_URL = "http://localhost:8006"
 
 # Initialize session state
 if "token" not in st.session_state:
@@ -753,41 +784,94 @@ def clear_chat():
 # ==================== LOGIN PAGE ====================
 
 if not st.session_state.user:
-    # BRUTALIST LOGIN THEME
+    # PROFESSIONAL LOGIN THEME - Dark Blue-Gray
     st.markdown("""
-    <div style="background: #000000; min-height: 100vh; padding: 40px 20px;">
-        <div style="max-width: 500px; margin: 0 auto;">
+    <style>
+        /* Professional Login Styling */
+        .login-container {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        /* Input field styling for better contrast */
+        div[data-testid="stTextInput"] > div > div > input {
+            background-color: #f1f5f9 !important;
+            color: #1e293b !important;
+            border: 2px solid #475569 !important;
+            border-radius: 8px !important;
+            padding: 12px 16px !important;
+            font-size: 16px !important;
+            font-weight: 500 !important;
+        }
+        
+        div[data-testid="stTextInput"] > div > div > input::placeholder {
+            color: #64748b !important;
+        }
+        
+        /* Label styling */
+        div[data-testid="stTextInput"] label {
+            color: #e2e8f0 !important;
+            font-weight: 600 !important;
+            font-size: 14px !important;
+            letter-spacing: 0.5px !important;
+        }
+        
+        /* Form submit button styling */
+        button[data-testid="stFormSubmitButton"] {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 8px !important;
+            padding: 14px 28px !important;
+            font-weight: 600 !important;
+            font-size: 16px !important;
+            letter-spacing: 1px !important;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3) !important;
+            transition: all 0.2s ease !important;
+        }
+        
+        button[data-testid="stFormSubmitButton"]:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+            box-shadow: 0 6px 8px -1px rgba(59, 130, 246, 0.4) !important;
+            transform: translateY(-1px) !important;
+        }
+    </style>
+    
+    <div class="login-container">
+        <div style="max-width: 480px; margin: 0 auto;">
             <!-- Logo -->
-            <div style="border: 3px solid #FFFFFF; padding: 40px; text-align: center; margin-bottom: 30px; box-shadow: 10px 10px 0 #FF3B30;">
-                <h1 style="font-size: 4rem; margin: 0; font-weight: 900; letter-spacing: -4px; color: #FFFFFF;">PII</h1>
-                <p style="font-size: 1rem; margin: 0; letter-spacing: 8px; color: #FFFFFF; font-weight: 700;">SHIELD</p>
-                <div style="width: 60px; height: 4px; background: #FF3B30; margin: 20px auto;"></div>
-                <p style="font-size: 0.8rem; color: #AAAAAA; letter-spacing: 2px;">SECURE DETECTION & SANITIZATION</p>
+            <div style="background: linear-gradient(135deg, #334155 0%, #1e293b 100%); border: 1px solid #475569; padding: 48px 40px; text-align: center; margin-bottom: 32px; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);">
+                <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px auto; box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.4);">
+                    <span style="font-size: 2.5rem;">🛡️</span>
+                </div>
+                <h1 style="font-size: 2.5rem; margin: 0; font-weight: 800; letter-spacing: -1px; color: #f8fafc;">PII Shield</h1>
+                <p style="font-size: 0.95rem; margin: 12px 0 0 0; color: #94a3b8; font-weight: 500;">Secure Detection & Sanitization</p>
             </div>
     """, unsafe_allow_html=True)
     
     # Login Form
     with st.form("login_form"):
-        st.markdown("<h3 style='text-align: center; color: #FFFFFF; letter-spacing: 4px; margin-bottom: 24px;'>AUTHENTICATION</h3>", unsafe_allow_html=True)
-        username = st.text_input("USERNAME", placeholder="Enter username")
-        password = st.text_input("PASSWORD", type="password", placeholder="Enter password")
-        submit = st.form_submit_button("LOGIN →", use_container_width=True)
+        st.markdown("<h3 style='text-align: center; color: #f8fafc; font-weight: 600; margin-bottom: 28px; font-size: 1.25rem;'>Welcome Back</h3>", unsafe_allow_html=True)
+        username = st.text_input("Username", placeholder="Enter your username")
+        password = st.text_input("Password", type="password", placeholder="Enter your password")
+        submit = st.form_submit_button("Sign In")
         
         if submit:
             if login(username, password):
                 st.success("✓ Access Granted")
                 st.rerun()
             else:
-                st.error("✗ Access Denied - Invalid Credentials")
+                st.error("✗ Invalid credentials. Please try again.")
     
     # Default credentials note
     st.markdown("""
-        <div style="border: 2px solid #333; padding: 16px; margin-top: 20px; text-align: center;">
-            <p style="color: #666; font-size: 0.8rem; margin: 0;">
-                <strong style="color: #FF3B30;">DEFAULT LOGIN:</strong> username: admin | password: admin123
+        <div style="background: rgba(51, 65, 85, 0.5); border: 1px solid #475569; border-radius: 12px; padding: 16px; margin-top: 24px; text-align: center;">
+            <p style="color: #94a3b8; font-size: 0.85rem; margin: 0;">
+                <strong style="color: #60a5fa;">Demo Credentials:</strong> username: admin | password: admin123
             </p>
         </div>
-    </div></div>
+    </div>
     """, unsafe_allow_html=True)
 
 
@@ -962,13 +1046,225 @@ else:
             else:
                 st.error("Failed to fetch statistics")
         else:
-            # Standard user welcome
+            # Standard user welcome with security verification
             st.markdown("""
             <div class="welcome-card">
                 <h2 style="margin: 0 0 8px 0; color: #f8fafc;">👋 Welcome to PII Shield!</h2>
                 <p style="color: #94a3b8; margin: 0;">Your personal PII detection and sanitization assistant</p>
             </div>
             """, unsafe_allow_html=True)
+            
+            # Security Verification Section
+            st.markdown("<h3 style='margin-top: 32px; color: #f8fafc;'>🔐 Security Verification</h3>", unsafe_allow_html=True)
+            
+            with st.container():
+                col1, col2 = st.columns(2)
+                
+                with col1:
+                    st.markdown("""
+                    <div class="security-card">
+                        <h4 style="color: #06b6d4; margin: 0 0 12px 0;">🛡️ Google reCAPTCHA</h4>
+                        <p style="color: #94a3b8; font-size: 0.85rem; margin: 0 0 12px 0;">
+                            Verify you're human to access secure features
+                        </p>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    
+                    # reCAPTCHA site key input (for demo purposes)
+                    recaptcha_token = st.text_input(
+                        "reCAPTCHA Token", 
+                        placeholder="Enter reCAPTCHA token (demo: type 'demo')",
+                        type="password",
+                        key="recaptcha_input"
+                    )
+                    
+                    if st.button("✅ Verify reCAPTCHA", use_container_width=True):
+                        if recaptcha_token:
+                            with st.spinner("Verifying..."):
+                                response = requests.post(
+                                    f"{API_URL}/auth/recaptcha/verify",
+                                    json={"token": recaptcha_token},
+                                    headers=get_headers()
+                                )
+                                if response.status_code == 200:
+                                    st.session_state.recaptcha_verified = True
+                                    st.success("✅ reCAPTCHA verified!")
+                                else:
+                                    st.error("❌ reCAPTCHA verification failed")
+                        else:
+                            st.warning("Please enter a token")
+                
+                with col2:
+                    st.markdown("""
+                    <div class="security-card">
+                        <h4 style="color: #06b6d4; margin: 0 0 12px 0;">📱 OTP Verification</h4>
+                        <p style="color: #94a3b8; font-size: 0.85rem; margin: 0 0 12px 0;">
+                            Two-factor authentication for enhanced security
+                        </p>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    
+                    user_email = st.session_state.user.get('email', '')
+                    
+                    if st.button("📤 Send OTP to Email", use_container_width=True):
+                        if user_email:
+                            with st.spinner("Sending OTP..."):
+                                response = requests.post(
+                                    f"{API_URL}/auth/otp/send",
+                                    json={"email": user_email},
+                                    headers=get_headers()
+                                )
+                                if response.status_code == 200:
+                                    result = response.json()
+                                    st.session_state.otp_sent = True
+                                    st.success(f"✅ OTP sent! (Demo: {result.get('otp', 'Check email')})")
+                                else:
+                                    st.error("❌ Failed to send OTP")
+                        else:
+                            st.error("No email associated with account")
+                    
+                    if st.session_state.get('otp_sent'):
+                        otp_code = st.text_input(
+                            "Enter OTP",
+                            placeholder="6-digit code",
+                            max_chars=6,
+                            key="otp_input"
+                        )
+                        
+                        if st.button("🔓 Verify OTP", use_container_width=True):
+                            if otp_code:
+                                with st.spinner("Verifying..."):
+                                    response = requests.post(
+                                        f"{API_URL}/auth/otp/verify",
+                                        json={"email": user_email, "otp": otp_code},
+                                        headers=get_headers()
+                                    )
+                                    if response.status_code == 200:
+                                        st.session_state.otp_verified = True
+                                        st.success("✅ OTP verified!")
+                                    else:
+                                        st.error("❌ Invalid OTP")
+                            else:
+                                st.warning("Please enter OTP code")
+            
+            # File Downloads Section
+            st.markdown("<h3 style='margin-top: 32px; color: #f8fafc;'>📥 Download Center</h3>", unsafe_allow_html=True)
+            
+            # Check if security verification is complete
+            security_verified = st.session_state.get('recaptcha_verified', False) and st.session_state.get('otp_verified', False)
+            
+            # Fetch available files from backend
+            @st.cache_data(ttl=300)
+            def fetch_public_files():
+                try:
+                    response = requests.get(f"{API_URL}/files/public/list", headers=get_headers())
+                    if response.status_code == 200:
+                        return response.json().get('files', [])
+                    return []
+                except:
+                    return []
+            
+            # Fetch download history
+            def fetch_download_history():
+                try:
+                    response = requests.get(f"{API_URL}/files/downloads/history", headers=get_headers())
+                    if response.status_code == 200:
+                        return response.json()
+                    return None
+                except:
+                    return None
+            
+            # Download history expander
+            with st.expander("📜 View Download History", expanded=False):
+                history = fetch_download_history()
+                if history and history.get('downloads'):
+                    st.write(f"**Total Downloads:** {history['total_downloads']}")
+                    for download in history['downloads'][:10]:  # Show last 10
+                        st.markdown(f"""
+                        <div style="padding: 8px; background: rgba(51, 65, 85, 0.4); border-radius: 8px; margin: 4px 0;">
+                            <span style="color: #06b6d4;">⬇️ {download['filename']}</span>
+                            <span style="color: #94a3b8; font-size: 0.8rem;"> - {download['downloaded_at'][:10]}</span>
+                        </div>
+                        """, unsafe_allow_html=True)
+                else:
+                    st.info("No download history yet")
+            
+            if security_verified:
+                st.success("🔓 Security verification complete! You can now download files.")
+                
+                # Get real files from backend
+                public_files = fetch_public_files()
+                
+                if public_files:
+                    cols = st.columns(3)
+                    for idx, file_info in enumerate(public_files):
+                        with cols[idx % 3]:
+                            st.markdown(f"""
+                            <div class="download-card">
+                                <div style="font-size: 2.5rem; margin-bottom: 8px;">{file_info['icon']}</div>
+                                <h5 style="margin: 0 0 8px 0; color: #f8fafc;">{file_info['filename']}</h5>
+                                <p style="color: #94a3b8; font-size: 0.8rem; margin: 0 0 4px 0;">{file_info['description']}</p>
+                                <p style="color: #06b6d4; font-size: 0.75rem; margin: 0;">📦 {file_info['size']} • {file_info['type']}</p>
+                            </div>
+                            """, unsafe_allow_html=True)
+                            
+                            # Preview button
+                            if st.button(f"👁️ Preview", key=f"preview_{file_info['id']}", use_container_width=True):
+                                with st.spinner("Loading preview..."):
+                                    preview_resp = requests.get(
+                                        f"{API_URL}/files/public/{file_info['id']}/preview",
+                                        headers=get_headers()
+                                    )
+                                    if preview_resp.status_code == 200:
+                                        preview_data = preview_resp.json()
+                                        st.markdown(f"""
+                                        <div style="background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.3); border-radius: 12px; padding: 16px; margin: 8px 0;">
+                                            <h4 style="color: #06b6d4; margin: 0 0 8px 0;">👁️ Preview: {preview_data['filename']}</h4>
+                                            <pre style="color: #f8fafc; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.85rem;">{preview_data['preview']}</pre>
+                                            <p style="color: #94a3b8; font-size: 0.75rem; margin: 8px 0 0 0;">Size: {preview_data['size']}</p>
+                                        </div>
+                                        """, unsafe_allow_html=True)
+                                    else:
+                                        st.error("Failed to load preview")
+                            
+                            # Download button - fetches real file from backend
+                            if st.button(f"⬇️ Download", key=f"download_{file_info['id']}", use_container_width=True):
+                                with st.spinner("Downloading..."):
+                                    download_resp = requests.get(
+                                        f"{API_URL}/files/public/{file_info['id']}/download",
+                                        headers=get_headers()
+                                    )
+                                    if download_resp.status_code == 200:
+                                        # Trigger browser download
+                                        st.download_button(
+                                            label=f"💾 Save {file_info['filename']}",
+                                            data=download_resp.content,
+                                            file_name=file_info['filename'],
+                                            mime="application/octet-stream",
+                                            use_container_width=True,
+                                            key=f"save_{file_info['id']}"
+                                        )
+                                        st.success(f"✅ {file_info['filename']} ready!")
+                                    else:
+                                        st.error("Download failed")
+                else:
+                    st.warning("Could not load file list. Please try again later.")
+            else:
+                st.info("🔒 Please complete both reCAPTCHA and OTP verification to access downloads.")
+                
+                # Show locked files preview
+                public_files = fetch_public_files()
+                if public_files:
+                    cols = st.columns(3)
+                    for idx, file_info in enumerate(public_files[:3]):
+                        with cols[idx]:
+                            st.markdown(f"""
+                            <div class="download-card locked">
+                                <div style="font-size: 2.5rem; margin-bottom: 8px;">{file_info['icon']}</div>
+                                <h5 style="margin: 0; color: #f8fafc;">{file_info['filename']}</h5>
+                                <p style="color: #94a3b8; font-size: 0.8rem;">🔒 Locked</p>
+                            </div>
+                            """, unsafe_allow_html=True)
             
             st.markdown("<h3 style='margin-top: 32px; color: #f8fafc;'>✨ What you can do</h3>", unsafe_allow_html=True)
             
@@ -1063,27 +1359,95 @@ else:
                                 st.success("✅ No PII detected in the text!")
                             
                             st.markdown("<p style='color: #06b6d4; font-weight: 600; margin-top: 20px;'>📝 Sanitized Output:</p>", unsafe_allow_html=True)
-                            st.code(result['sanitized_text'], language="text")
+                            
+                            # Format sanitized output as plaintext document
+                            sanitized = result['sanitized_text']
+                            # Also get original to show all fields
+                            original_lines = input_text.split('\n')
+                            
+                            # Build a mapping of detected PII for quick lookup
+                            pii_map = {}
+                            for det in result.get('detections', []):
+                                pii_map[det['text']] = det.get('masked_text', det['text'])
+                            
+                            # Format with proper alignment - show ALL fields
+                            formatted_doc = "┌─────────────────────────────────────┐\n"
+                            formatted_doc += "│        Sanitized Document           │\n"
+                            formatted_doc += "├─────────────────────────────────────┤\n"
+                            
+                            for line in original_lines:
+                                line = line.strip()
+                                if not line:
+                                    continue
+                                if ':' in line:
+                                    parts = line.split(':', 1)
+                                    label = parts[0].strip()
+                                    original_value = parts[1].strip() if len(parts) > 1 else ''
+                                    
+                                    # Check if this value has a masked version
+                                    masked_value = original_value
+                                    for original_text, masked_text in pii_map.items():
+                                        if original_text in original_value:
+                                            masked_value = original_value.replace(original_text, masked_text)
+                                            break
+                                    
+                                    # Pad to fit in box
+                                    formatted_doc += f"│ {label + ':':<12} {masked_value:<28} │\n"
+                                else:
+                                    formatted_doc += f"│ {line:<38} │\n"
+                            
+                            formatted_doc += "└─────────────────────────────────────┘"
+                            
+                            st.code(formatted_doc, language="plaintext")
+                            
+                            # Button to generate image
+                            if st.button("🖼️ Generate Image", use_container_width=True, key="gen_img_text"):
+                                with st.spinner("Generating image..."):
+                                    img_response = requests.post(
+                                        f"{API_URL}/analysis/generate-image",
+                                        json={"text": input_text, "mode": mode[0]},
+                                        headers=get_headers()
+                                    )
+                                    if img_response.status_code == 200:
+                                        st.markdown("<h4 style='color: #f8fafc; margin-top: 16px;'>📄 Generated Document:</h4>", unsafe_allow_html=True)
+                                        st.image(img_response.content, use_container_width=True)
+                                        st.download_button(
+                                            label="⬇️ Download Image",
+                                            data=img_response.content,
+                                            file_name="sanitized_document.png",
+                                            mime="image/png",
+                                            use_container_width=True
+                                        )
+                                    else:
+                                        st.error("Failed to generate image")
                             
                             if result['detections']:
                                 with st.expander("🔍 View Detailed Detections"):
+                                    # Create table header
+                                    st.markdown("""
+                                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+                                        <thead>
+                                            <tr style="background: rgba(51, 65, 85, 0.8);">
+                                                <th style="padding: 12px; text-align: left; color: #f8fafc; font-weight: 600; border-bottom: 2px solid #475569;">PII Type</th>
+                                                <th style="padding: 12px; text-align: left; color: #f8fafc; font-weight: 600; border-bottom: 2px solid #475569;">Before</th>
+                                                <th style="padding: 12px; text-align: left; color: #f8fafc; font-weight: 600; border-bottom: 2px solid #475569;">After (Mask Mode)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                    """, unsafe_allow_html=True)
+                                    
+                                    # Add table rows
                                     for det in result['detections']:
                                         color = get_entity_color(det['entity_type'])
                                         st.markdown(f"""
-                                        <div style="background: rgba(51, 65, 85, 0.4); border-left: 4px solid {color}; 
-                                                    padding: 12px; margin: 8px 0; border-radius: 0 8px 8px 0;">
-                                            <span style="background: {color}; color: white; padding: 4px 10px; 
-                                                        border-radius: 12px; font-size: 0.7rem; font-weight: 600;">
-                                                {det['entity_type']}
-                                            </span>
-                                            <span style="color: #f8fafc; margin-left: 12px; font-family: monospace;">
-                                                "{det['text']}"
-                                            </span>
-                                            <span style="color: #94a3b8; float: right; font-size: 0.85rem;">
-                                                {det['confidence']:.0%} confidence
-                                            </span>
-                                        </div>
+                                            <tr style="background: rgba(51, 65, 85, 0.4); border-bottom: 1px solid rgba(71, 85, 105, 0.5);">
+                                                <td style="padding: 12px; color: {color}; font-weight: 600;">{det['entity_type']}</td>
+                                                <td style="padding: 12px; color: #f8fafc; font-family: monospace;">{det['text']}</td>
+                                                <td style="padding: 12px; color: #f8fafc; font-family: monospace; background: rgba(6, 182, 212, 0.1);">{det.get('masked_text', '***')}</td>
+                                            </tr>
                                         """, unsafe_allow_html=True)
+                                    
+                                    st.markdown("</tbody></table>", unsafe_allow_html=True)
                         else:
                             st.error("Failed to analyze text")
                 else:
@@ -1426,66 +1790,100 @@ else:
                     # Detailed detections
                     if result['detections']:
                         with st.expander("🔍 View Detailed Detections"):
+                            # Create table header
+                            st.markdown("""
+                            <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+                                <thead>
+                                    <tr style="background: rgba(51, 65, 85, 0.8);">
+                                        <th style="padding: 12px; text-align: left; color: #f8fafc; font-weight: 600; border-bottom: 2px solid #475569;">PII Type</th>
+                                        <th style="padding: 12px; text-align: left; color: #f8fafc; font-weight: 600; border-bottom: 2px solid #475569;">Before</th>
+                                        <th style="padding: 12px; text-align: left; color: #f8fafc; font-weight: 600; border-bottom: 2px solid #475569;">After (Mask Mode)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                            """, unsafe_allow_html=True)
+                            
+                            # Add table rows
                             for det in result['detections']:
                                 color = get_entity_color(det['entity_type'])
-                                bbox = det.get('bbox', {})
                                 st.markdown(f"""
-                                <div style="background: rgba(51, 65, 85, 0.4); border-left: 4px solid {color}; 
-                                            padding: 12px; margin: 8px 0; border-radius: 0 8px 8px 0;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                                        <span style="background: {color}; color: white; padding: 4px 10px; 
-                                                    border-radius: 12px; font-size: 0.7rem; font-weight: 600;">
-                                            {det['entity_type']}
-                                        </span>
-                                        <span style="color: #94a3b8; font-size: 0.8rem;">
-                                            {det['confidence']:.0%} confidence
-                                        </span>
-                                    </div>
-                                    <p style="color: #f8fafc; margin: 8px 0 0 0; font-family: monospace; font-size: 0.9rem;">
-                                        "{det['text']}"
-                                    </p>
-                                    <p style="color: #64748b; margin: 4px 0 0 0; font-size: 0.75rem;">
-                                        Position: ({bbox.get('x', 0)}, {bbox.get('y', 0)}) | 
-                                        Size: {bbox.get('width', 0)}x{bbox.get('height', 0)}
-                                    </p>
-                                </div>
+                                    <tr style="background: rgba(51, 65, 85, 0.4); border-bottom: 1px solid rgba(71, 85, 105, 0.5);">
+                                        <td style="padding: 12px; color: {color}; font-weight: 600;">{det['entity_type']}</td>
+                                        <td style="padding: 12px; color: #f8fafc; font-family: monospace;">{det['text']}</td>
+                                        <td style="padding: 12px; color: #f8fafc; font-family: monospace; background: rgba(6, 182, 212, 0.1);">{det.get('masked_text', '***')}</td>
+                                    </tr>
                                 """, unsafe_allow_html=True)
+                            
+                            st.markdown("</tbody></table>", unsafe_allow_html=True)
                     
                     # Extracted text
                     if result.get('extracted_text'):
                         with st.expander("📝 View Extracted Text"):
                             st.code(result['extracted_text'], language="text")
                     
-                    # Download annotated image
+                    # Generate sanitized document from image extractions
                     st.markdown("<div style='margin-top: 16px;'></div>", unsafe_allow_html=True)
-                    if st.button("🎨 Generate Annotated Image", use_container_width=True):
-                        with st.spinner("Generating annotated image..."):
-                            uploaded_image.seek(0)
-                            files = {"file": (uploaded_image.name, uploaded_image.getvalue(), uploaded_image.type)}
-                            
-                            try:
-                                response = requests.post(
-                                    f"{API_URL}/analysis/image/annotated",
-                                    files=files,
-                                    headers={"Authorization": f"Bearer {st.session_state.token}"}
-                                )
+                    st.markdown("<p style='color: #06b6d4; font-weight: 600;'>📝 Sanitized Document from Image:</p>", unsafe_allow_html=True)
+                    
+                    # Build sanitized document from extracted text and detections
+                    if result.get('extracted_text'):
+                        extracted_lines = result['extracted_text'].split('\n')
+                        
+                        # Build a mapping of detected PII for quick lookup
+                        pii_map = {}
+                        for det in result.get('detections', []):
+                            pii_map[det['text']] = det.get('masked_text', det['text'])
+                        
+                        doc_lines = ["┌─────────────────────────────────────┐", "│        Sanitized Document           │", "├─────────────────────────────────────┤"]
+                        
+                        for line in extracted_lines:
+                            line = line.strip()
+                            if not line:
+                                continue
+                            if ':' in line:
+                                parts = line.split(':', 1)
+                                label = parts[0].strip()
+                                original_value = parts[1].strip() if len(parts) > 1 else ''
                                 
-                                if response.status_code == 200:
-                                    st.markdown("<h5 style='color: #f8fafc; margin: 16px 0 12px 0;'>🖼️ Annotated Image</h5>", unsafe_allow_html=True)
-                                    st.image(response.content, use_container_width=True)
-                                    
-                                    # Download button
+                                # Apply masking if value matches detected PII
+                                masked_value = original_value
+                                for original_text, masked_text in pii_map.items():
+                                    if original_text in original_value:
+                                        masked_value = original_value.replace(original_text, masked_text)
+                                        break
+                                
+                                doc_lines.append(f"│ {label + ':':<12} {masked_value:<28} │")
+                            else:
+                                doc_lines.append(f"│ {line:<38} │")
+                        
+                        doc_lines.append("└─────────────────────────────────────┘")
+                        formatted_doc = '\n'.join(doc_lines)
+                        st.code(formatted_doc, language="plaintext")
+                        
+                        # Button to generate image from sanitized doc
+                        if st.button("🖼️ Generate Document Image", use_container_width=True, key="gen_img_from_detections"):
+                            with st.spinner("Generating document image..."):
+                                # Build text from detections for image generation
+                                doc_text = '\n'.join([f"{det['entity_type']}: {det.get('masked_text', det['text'])}" for det in result['detections']])
+                                img_response = requests.post(
+                                    f"{API_URL}/analysis/generate-image",
+                                    json={"text": doc_text, "mode": "mask"},
+                                    headers=get_headers()
+                                )
+                                if img_response.status_code == 200:
+                                    st.markdown("<h4 style='color: #f8fafc; margin-top: 16px;'>📄 Generated Document:</h4>", unsafe_allow_html=True)
+                                    st.image(img_response.content, use_container_width=True)
                                     st.download_button(
-                                        label="⬇️ Download Annotated Image",
-                                        data=response.content,
-                                        file_name=f"annotated_{uploaded_image.name}",
+                                        label="⬇️ Download Image",
+                                        data=img_response.content,
+                                        file_name="sanitized_document_from_image.png",
                                         mime="image/png",
                                         use_container_width=True
                                     )
                                 else:
-                                    st.error("Failed to generate annotated image")
-                            except Exception as e:
-                                st.error(f"Error: {str(e)}")
+                                    st.error("Failed to generate image")
+                    else:
+                        st.info("No PII detected to generate sanitized document")
                 else:
                     st.info("👆 Upload an image and click 'Analyze Image for PII' to see results")
         else:

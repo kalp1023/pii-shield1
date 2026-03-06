@@ -213,3 +213,184 @@ def change_password(
     db.commit()
     
     return {"message": "Password changed successfully"}
+
+
+# ==================== OTP Verification ====================
+
+import random
+import string
+from datetime import datetime, timedelta
+
+# In-memory OTP store (use Redis in production)
+otp_store = {}
+
+class OTPRequest(BaseModel):
+    email: str
+
+class OTPVerify(BaseModel):
+    email: str
+    otp: str
+
+# Email service function
+def send_otp_email(to_email: str, otp: str, username: str) -> bool:
+    """Send OTP email using SendGrid."""
+    if not settings.EMAIL_ENABLED or not settings.SENDGRID_API_KEY:
+        # Email not configured, return True to allow demo mode
+        return False
+    
+    try:
+        from sendgrid import SendGridAPIClient
+        from sendgrid.helpers.mail import Mail
+        
+        message = Mail(
+            from_email=settings.SENDGRID_FROM_EMAIL,
+            to_emails=to_email,
+            subject='Your PII Shield Security Code',
+            html_content=f"""
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <div style="background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%); padding: 30px; text-align: center;">
+                    <h1 style="color: white; margin: 0;">🔒 PII Shield</h1>
+                </div>
+                <div style="padding: 30px; background: #f8fafc;">
+                    <h2 style="color: #1e293b;">Security Verification Code</h2>
+                    <p style="color: #64748b;">Hello {username},</p>
+                    <p style="color: #64748b;">Your one-time security code is:</p>
+                    <div style="background: white; border: 2px solid #06b6d4; border-radius: 12px; padding: 20px; text-align: center; margin: 20px 0;">
+                        <span style="font-size: 32px; font-weight: bold; color: #06b6d4; letter-spacing: 8px;">{otp}</span>
+                    </div>
+                    <p style="color: #64748b;">This code will expire in <strong>10 minutes</strong>.</p>
+                    <p style="color: #94a3b8; font-size: 12px;">If you didn't request this code, please ignore this email.</p>
+                </div>
+            </div>
+            """
+        )
+        
+        sg = SendGridAPIClient(settings.SENDGRID_API_KEY)
+        response = sg.send(message)
+        return response.status_code == 202
+    except Exception as e:
+        print(f"Email sending failed: {e}")
+        return False
+
+@router.post("/otp/send")
+def send_otp(request: OTPRequest, db: Session = Depends(get_db)):
+    """Send OTP to user email."""
+    user = db.query(User).filter(User.email == request.email).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # Generate 6-digit OTP
+    otp = ''.join(random.choices(string.digits, k=6))
+    
+    # Store OTP with expiry (10 minutes)
+    otp_store[request.email] = {
+        'otp': otp,
+        'expiry': datetime.utcnow() + timedelta(minutes=10),
+        'attempts': 0
+    }
+    
+    # Try to send email
+    email_sent = send_otp_email(request.email, otp, user.username)
+    
+    if email_sent:
+        return {
+            "message": "OTP sent successfully to your email",
+            "expires_in": "10 minutes"
+        }
+    else:
+        # Demo mode - return OTP in response
+        return {
+            "message": "OTP generated (Email not configured - demo mode)",
+            "otp": otp,
+            "expires_in": "10 minutes",
+            "note": "To enable email, configure SENDGRID_API_KEY in environment"
+        }
+
+@router.post("/otp/verify")
+def verify_otp(request: OTPVerify):
+    """Verify OTP code."""
+    if request.email not in otp_store:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OTP not found or expired"
+        )
+    
+    otp_data = otp_store[request.email]
+    
+    # Check expiry
+    if datetime.utcnow() > otp_data['expiry']:
+        del otp_store[request.email]
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OTP expired"
+        )
+    
+    # Check attempts
+    if otp_data['attempts'] >= 3:
+        del otp_store[request.email]
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Too many failed attempts. Please request new OTP."
+        )
+    
+    # Verify OTP
+    if otp_data['otp'] != request.otp:
+        otp_data['attempts'] += 1
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid OTP"
+        )
+    
+    # OTP verified - clean up
+    del otp_store[request.email]
+    
+    return {"message": "OTP verified successfully", "verified": True}
+
+
+# ==================== reCAPTCHA Verification ====================
+
+import requests as http_requests
+
+class RecaptchaVerify(BaseModel):
+    token: str
+
+@router.post("/recaptcha/verify")
+def verify_recaptcha(request: RecaptchaVerify):
+    """Verify Google reCAPTCHA token."""
+    # Get secret key from environment variable
+    secret_key = settings.RECAPTCHA_SECRET_KEY
+    
+    if not secret_key:
+        # Skip verification if no secret key configured
+        return {"success": True, "message": "reCAPTCHA verification skipped"}
+    
+    # Verify with Google
+    verify_url = "https://www.google.com/recaptcha/api/siteverify"
+    payload = {
+        'secret': secret_key,
+        'response': request.token
+    }
+    
+    try:
+        response = http_requests.post(verify_url, data=payload)
+        result = response.json()
+        
+        if result.get('success'):
+            return {
+                "success": True,
+                "message": "reCAPTCHA verified",
+                "score": result.get('score', 0)
+            }
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="reCAPTCHA verification failed"
+            )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"reCAPTCHA verification error: {str(e)}"
+        )

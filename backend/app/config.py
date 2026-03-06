@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     # PII Detection
     SPACY_MODEL: str = "en_core_web_sm"
     
+    # reCAPTCHA
+    RECAPTCHA_SECRET_KEY: str = ""  # Add your Google reCAPTCHA secret key here
+    
+    # Email (SendGrid)
+    SENDGRID_API_KEY: str = ""  # Add your SendGrid API key here
+    SENDGRID_FROM_EMAIL: str = "noreply@piishield.com"  # Sender email address
+    EMAIL_ENABLED: bool = False  # Set to True to enable email sending
+    
     class Config:
         env_file = ".env"
         case_sensitive = True

@@ -47,137 +47,141 @@ class BaseSanitizer(ABC):
             return self._mask(text, detection)
     
     def _mask(self, text: str, detection) -> str:
-        """Mask the PII with partial replacement."""
+        """Mask the PII with partial replacement according to specified rules."""
         entity_type = detection.entity_type
         
         if entity_type == "EMAIL":
-            # j***@gmail.com
+            # aa********@g*****.com - mask most of username and domain
             if "@" in text:
                 local, domain = text.split("@", 1)
-                if len(local) > 1:
-                    return local[0] + "***@" + domain
-                return "***@" + domain
+                # Mask username: keep first 2 chars
+                if len(local) > 2:
+                    masked_local = local[:2] + "*" * (len(local) - 2)
+                else:
+                    masked_local = local + "*" * (8 - len(local))
+                # Mask domain: keep first char and extension
+                if "." in domain:
+                    domain_parts = domain.rsplit(".", 1)
+                    masked_domain = domain_parts[0][0] + "*****" if domain_parts[0] else "*****"
+                    return f"{masked_local}@{masked_domain}.{domain_parts[1]}"
+                return f"{masked_local}@*****.com"
             return "***"
         
         elif entity_type == "PHONE":
-            # ******1234 (keep last 4)
+            # +91 9876****** - keep country code and first 4 digits
             digits = ''.join(c for c in text if c.isdigit())
-            if len(digits) >= 4:
-                return "*" * (len(digits) - 4) + digits[-4:]
-            return "*" * len(digits)
+            non_digits = ''.join(c for c in text if not c.isdigit())
+            # Check for country code
+            if digits.startswith('91') and len(digits) >= 12:
+                return f"+91 {digits[2:6]}******"
+            elif digits.startswith('1') and len(digits) >= 11:
+                return f"+1 {digits[1:5]}******"
+            elif len(digits) >= 10:
+                return f"{digits[:4]}******"
+            return digits[:4] + "*" * (len(digits) - 4) if len(digits) >= 4 else "*" * len(digits)
         
         elif entity_type == "AADHAAR":
-            # ********1234 (keep last 4)
-            digits = ''.join(c for c in text if c.isdigit())
-            if len(digits) == 12:
-                return "********" + digits[-4:]
-            return "*" * len(digits)
+            # [REDACTED] - fully redact
+            return "[REDACTED]"
         
         elif entity_type == "PAN":
-            # AB******C (keep first 2 and last 1)
-            if len(text) >= 3:
-                return text[:2] + "******" + text[-1]
-            return "***"
+            # [REDACTED] - fully redact
+            return "[REDACTED]"
+        
+        elif entity_type == "PASSPORT":
+            # ███████ - fully mask
+            return "█" * len(text)
         
         elif entity_type == "IP_ADDRESS":
-            # 192.***.***.***
-            parts = text.split(".")
-            if len(parts) == 4:
-                return parts[0] + ".***.***.***"
-            return "***.***.***.***"
+            # [REDACTED]
+            return "[REDACTED]"
         
         elif entity_type == "CREDIT_CARD":
-            # ****-****-****-1234
+            # ****-****-****-1234 - keep last 4
             digits = ''.join(c for c in text if c.isdigit())
             if len(digits) >= 4:
                 return "****-****-****-" + digits[-4:]
             return "****-****-****-****"
         
         elif entity_type == "PERSON_NAME":
-            # J*** Doe
-            parts = text.split()
-            masked_parts = []
-            for part in parts:
-                if len(part) > 1:
-                    masked_parts.append(part[0] + "*" * (len(part) - 1))
-                else:
-                    masked_parts.append("*")
-            return " ".join(masked_parts)
+            # Keep visible but do not alter - per requirements
+            return text
         
         elif entity_type == "DOB":
-            # ** March ****
-            # Mask day and year, keep month
+            # ** March 19** - mask day and year, keep month
             parts = text.split()
             if len(parts) >= 3:
-                return "** " + parts[1] + " ****"
+                # Try to identify which part is month
+                months = ['January', 'February', 'March', 'April', 'May', 'June', 
+                         'July', 'August', 'September', 'October', 'November', 'December',
+                         'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+                month_idx = -1
+                for i, part in enumerate(parts):
+                    if any(m.lower() in part.lower() for m in months):
+                        month_idx = i
+                        break
+                
+                if month_idx >= 0:
+                    masked_parts = []
+                    for i, part in enumerate(parts):
+                        if i == month_idx:
+                            masked_parts.append(part)  # Keep month
+                        elif part.isdigit():
+                            if len(part) == 4:  # Year
+                                masked_parts.append(part[:2] + "**")
+                            else:  # Day
+                                masked_parts.append("**")
+                        else:
+                            masked_parts.append("**")
+                    return " ".join(masked_parts)
+            # Default: mask first and last parts
+            if len(parts) >= 3:
+                return "** " + parts[1] + " " + parts[2][:2] + "**"
             return "**/**/****"
         
-        elif entity_type == "PASSPORT":
-            # A******* (keep first letter)
-            if len(text) >= 1:
-                return text[0] + "*" * (len(text) - 1)
-            return "********"
-        
         elif entity_type == "BANK_ACCOUNT":
-            # **********7890 (keep last 4)
-            if len(text) >= 4:
-                return "*" * (len(text) - 4) + text[-4:]
-            return "*" * len(text)
+            # 5██████ - show only first digit
+            digits = ''.join(c for c in text if c.isdigit())
+            if len(digits) >= 1:
+                return digits[0] + "█" * (len(digits) - 1)
+            return "█" * len(text)
+        
+        elif entity_type == "BANK_NAME":
+            # [REDACTED]
+            return "[REDACTED]"
         
         elif entity_type == "IFSC":
-            # HDFC0****** (keep first 5 chars)
-            if len(text) >= 5:
-                return text[:5] + "*" * (len(text) - 5)
-            return "*" * len(text)
+            # [REDACTED]
+            return "[REDACTED]"
         
         elif entity_type == "UPI":
-            # aa****@upi
-            if "@" in text:
-                local, domain = text.split("@", 1)
-                if len(local) > 2:
-                    return local[:2] + "****" + "@" + domain
-                return "****@" + domain
-            return "****"
+            # [REDACTED]
+            return "[REDACTED]"
         
         elif entity_type == "DEVICE_ID":
-            # android-********
-            parts = text.split("-")
-            if len(parts) >= 2:
-                return parts[0] + "-" + "*" * len("-".join(parts[1:]))
-            return "****"
+            # ███████ - mask with blocks
+            return "█" * len(text)
         
         elif entity_type in ["FINGERPRINT", "FACE_TEMPLATE"]:
-            # fp_hash_************
-            parts = text.split("_")
-            if len(parts) >= 2:
-                return "_".join(parts[:-1]) + "_" + "*" * len(parts[-1])
-            return "****"
+            # [REDACTED]
+            return "[REDACTED]"
         
         elif entity_type == "ADDRESS":
-            # Mask address: keep first few chars of each word, mask the rest
-            # "123 Main Street, City 123456" -> "1** M*** S*****, C*** 1*****"
+            # 21 █████████████ - show partial, redact sensitive
             words = text.split()
-            masked_words = []
-            for word in words:
-                # Check if word is a number (like house number or PIN)
-                if word.isdigit():
-                    if len(word) == 6:  # PIN code
-                        masked_words.append(word[:1] + "*****")
-                    else:
-                        masked_words.append(word[:1] + "*" * (len(word) - 1))
-                elif len(word) > 3:
-                    # Keep first 1-2 chars, mask rest
-                    keep = 1 if len(word) <= 5 else 2
-                    masked_words.append(word[:keep] + "*" * (len(word) - keep))
-                else:
-                    masked_words.append("*" * len(word))
-            return " ".join(masked_words)
+            if len(words) > 0:
+                # Keep first word (usually house number)
+                first_word = words[0]
+                return first_word + " " + "█" * (len(text) - len(first_word) - 1)
+            return "█" * len(text)
+        
+        elif entity_type == "ORGANIZATION":
+            # Keep visible
+            return text
         
         else:
-            # Default: mask middle portion
-            if len(text) > 4:
-                return text[:2] + "***" + text[-2:]
-            return "***"
+            # Default: [REDACTED]
+            return "[REDACTED]"
     
     def _redact(self, text: str, detection) -> str:
         """Redact the PII completely."""
