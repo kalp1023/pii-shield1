@@ -919,13 +919,13 @@ else:
         nav_items = [
             ("DASHBOARD", "📊", "Dashboard"),
             ("ANALYZER", "🔍", "Text Analyzer"),
-            ("IMAGE_ANALYZER", "🖼️", "Image Analyzer"),
             ("AI_ASSISTANT", "🤖", "AI Assistant"),
             ("FILES", "📁", "Files")
         ]
         
         if st.session_state.user['role'] == 'admin':
             nav_items.extend([
+                ("IMAGE_ANALYZER", "🖼️", "Image Analyzer"),
                 ("UPLOAD", "⬆️", "Upload"),
                 ("ANALYTICS", "📈", "Analytics"),
                 ("USERS", "👥", "Users"),
@@ -1054,104 +1054,83 @@ else:
             </div>
             """, unsafe_allow_html=True)
             
-            # Security Verification Section
+            # Security Verification Section (reCAPTCHA only)
             st.markdown("<h3 style='margin-top: 32px; color: #f8fafc;'>🔐 Security Verification</h3>", unsafe_allow_html=True)
             
             with st.container():
-                col1, col2 = st.columns(2)
+                st.markdown("""
+                <div class="security-card">
+                    <h4 style="color: #06b6d4; margin: 0 0 12px 0;">🛡️ Google reCAPTCHA</h4>
+                    <p style="color: #94a3b8; font-size: 0.85rem; margin: 0 0 12px 0;">
+                        Verify you're human to access secure features
+                    </p>
+                </div>
+                """, unsafe_allow_html=True)
                 
-                with col1:
-                    st.markdown("""
-                    <div class="security-card">
-                        <h4 style="color: #06b6d4; margin: 0 0 12px 0;">🛡️ Google reCAPTCHA</h4>
-                        <p style="color: #94a3b8; font-size: 0.85rem; margin: 0 0 12px 0;">
-                            Verify you're human to access secure features
-                        </p>
-                    </div>
-                    """, unsafe_allow_html=True)
-                    
-                    # reCAPTCHA site key input (for demo purposes)
-                    recaptcha_token = st.text_input(
-                        "reCAPTCHA Token", 
-                        placeholder="Enter reCAPTCHA token (demo: type 'demo')",
-                        type="password",
-                        key="recaptcha_input"
-                    )
-                    
-                    if st.button("✅ Verify reCAPTCHA", use_container_width=True):
-                        if recaptcha_token:
-                            with st.spinner("Verifying..."):
-                                response = requests.post(
-                                    f"{API_URL}/auth/recaptcha/verify",
-                                    json={"token": recaptcha_token},
-                                    headers=get_headers()
-                                )
-                                if response.status_code == 200:
-                                    st.session_state.recaptcha_verified = True
-                                    st.success("✅ reCAPTCHA verified!")
-                                else:
-                                    st.error("❌ reCAPTCHA verification failed")
-                        else:
-                            st.warning("Please enter a token")
+                # reCAPTCHA site key input (for demo purposes)
+                recaptcha_token = st.text_input(
+                    "reCAPTCHA Token", 
+                    placeholder="Enter reCAPTCHA token (demo: type 'demo')",
+                    type="password",
+                    key="recaptcha_input"
+                )
                 
-                with col2:
-                    st.markdown("""
-                    <div class="security-card">
-                        <h4 style="color: #06b6d4; margin: 0 0 12px 0;">📱 OTP Verification</h4>
-                        <p style="color: #94a3b8; font-size: 0.85rem; margin: 0 0 12px 0;">
-                            Two-factor authentication for enhanced security
-                        </p>
-                    </div>
-                    """, unsafe_allow_html=True)
-                    
-                    user_email = st.session_state.user.get('email', '')
-                    
-                    if st.button("📤 Send OTP to Email", use_container_width=True):
-                        if user_email:
-                            with st.spinner("Sending OTP..."):
-                                response = requests.post(
-                                    f"{API_URL}/auth/otp/send",
-                                    json={"email": user_email},
-                                    headers=get_headers()
-                                )
-                                if response.status_code == 200:
-                                    result = response.json()
-                                    st.session_state.otp_sent = True
-                                    st.success(f"✅ OTP sent! (Demo: {result.get('otp', 'Check email')})")
-                                else:
-                                    st.error("❌ Failed to send OTP")
-                        else:
-                            st.error("No email associated with account")
-                    
-                    if st.session_state.get('otp_sent'):
-                        otp_code = st.text_input(
-                            "Enter OTP",
-                            placeholder="6-digit code",
-                            max_chars=6,
-                            key="otp_input"
-                        )
-                        
-                        if st.button("🔓 Verify OTP", use_container_width=True):
-                            if otp_code:
-                                with st.spinner("Verifying..."):
-                                    response = requests.post(
-                                        f"{API_URL}/auth/otp/verify",
-                                        json={"email": user_email, "otp": otp_code},
-                                        headers=get_headers()
-                                    )
-                                    if response.status_code == 200:
-                                        st.session_state.otp_verified = True
-                                        st.success("✅ OTP verified!")
-                                    else:
-                                        st.error("❌ Invalid OTP")
+                if st.button("✅ Verify reCAPTCHA", use_container_width=True):
+                    if recaptcha_token:
+                        with st.spinner("Verifying..."):
+                            response = requests.post(
+                                f"{API_URL}/auth/recaptcha/verify",
+                                json={"token": recaptcha_token},
+                                headers=get_headers()
+                            )
+                            if response.status_code == 200:
+                                st.session_state.recaptcha_verified = True
+                                st.success("✅ reCAPTCHA verified!")
                             else:
-                                st.warning("Please enter OTP code")
+                                st.error("❌ reCAPTCHA verification failed")
+                    else:
+                        st.warning("Please enter a token")
+            
+            # File Downloads Section
+            # Analyzed Images Section
+            st.markdown("<h3 style='margin-top: 32px; color: #f8fafc;'>🖼️ Analyzed Images</h3>", unsafe_allow_html=True)
+            
+            with st.container():
+                st.markdown("""
+                <div style="background: rgba(51, 65, 85, 0.3); border: 2px dashed rgba(148, 163, 184, 0.3); 
+                            border-radius: 16px; padding: 30px; text-align: center;">
+                    <div style="font-size: 3rem; margin-bottom: 12px;">🖼️</div>
+                    <h4 style="color: #f8fafc; margin: 0 0 8px 0;">Image Analysis History</h4>
+                    <p style="color: #94a3b8; margin: 0 0 16px 0; font-size: 0.9rem;">
+                        View your previously analyzed images and their PII detection results
+                    </p>
+                </div>
+                """, unsafe_allow_html=True)
+                
+                # Display analyzed images from session state
+                if 'analyzed_images' in st.session_state and st.session_state.analyzed_images:
+                    st.markdown("<h4 style='color: #f8fafc; margin: 16px 0 12px 0;'>📊 Recent Analyses</h4>", unsafe_allow_html=True)
+                    
+                    for idx, img_data in enumerate(st.session_state.analyzed_images[-5:]):  # Show last 5
+                        with st.expander(f"🖼️ {img_data['filename']} - {img_data['timestamp']}"):
+                            col1, col2 = st.columns(2)
+                            with col1:
+                                st.image(img_data['image'], use_container_width=True)
+                            with col2:
+                                st.markdown(f"""
+                                <div style="background: rgba(6, 182, 212, 0.1); border-radius: 12px; padding: 16px;">
+                                    <p style="color: #06b6d4; margin: 0 0 8px 0;"><strong>Entities Found:</strong> {img_data['entity_count']}</p>
+                                    <p style="color: #94a3b8; margin: 0; font-size: 0.85rem;">{img_data['summary']}</p>
+                                </div>
+                                """, unsafe_allow_html=True)
+                else:
+                    st.info("📭 No analyzed images yet. Upload images in the Text Analyzer to see them here.")
             
             # File Downloads Section
             st.markdown("<h3 style='margin-top: 32px; color: #f8fafc;'>📥 Download Center</h3>", unsafe_allow_html=True)
             
-            # Check if security verification is complete
-            security_verified = st.session_state.get('recaptcha_verified', False) and st.session_state.get('otp_verified', False)
+            # Check if security verification is complete (reCAPTCHA only)
+            security_verified = st.session_state.get('recaptcha_verified', False)
             
             # Fetch available files from backend
             @st.cache_data(ttl=300)
@@ -1684,12 +1663,12 @@ else:
                 st.rerun()
     
     
-    # Image Analyzer Page
-    elif page == "IMAGE_ANALYZER":
+    # Image Analyzer Page (Admin Only)
+    elif page == "IMAGE_ANALYZER" and st.session_state.user['role'] == 'admin':
         st.markdown("""
         <div class="page-header">
             <h1>🖼️ Image Analyzer</h1>
-            <p>Detect PII in images using OCR and AI-powered analysis</p>
+            <p>Detect PII in images using OCR and AI-powered analysis (Admin Only)</p>
         </div>
         """, unsafe_allow_html=True)
         
@@ -1736,6 +1715,19 @@ else:
                             if response.status_code == 200:
                                 result = response.json()
                                 st.session_state.image_analysis_result = result
+                                
+                                # Store in analyzed images history
+                                if 'analyzed_images' not in st.session_state:
+                                    st.session_state.analyzed_images = []
+                                
+                                st.session_state.analyzed_images.append({
+                                    'filename': uploaded_image.name,
+                                    'image': uploaded_image.getvalue(),
+                                    'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M'),
+                                    'entity_count': result['total_entities'],
+                                    'summary': f"{', '.join(list(result['entity_counts'].keys())[:3])}..." if result['entity_counts'] else "No PII detected"
+                                })
+                                
                                 st.success(f"✅ Analysis complete! Found {result['total_entities']} PII entities.")
                             else:
                                 st.error(f"❌ Analysis failed: {response.json().get('detail', 'Unknown error')}")
